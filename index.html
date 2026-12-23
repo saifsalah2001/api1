@@ -33,7 +33,7 @@
 <body>
 
   <div id="splash" class="splash">
-    <img id="logoImg" src="https://via.placeholder.com/150?text=LOGO" alt="الشعار" />
+    <img id="logoImg" src="https://www.next.iq/images/Picture1.png" alt="الشعار" />
     <p style="color:#cbd5e1;margin-top:12px;">جاري تحميل النظام...</p>
   </div>
 
@@ -42,7 +42,7 @@
       <h2 style="margin:0 0 8px;">نظام التقاط صور الهويات</h2>
       <ol class="steps">
         <li>أدخل <strong>اسم المندوب</strong>، <strong>الاسم الشخصي</strong>، و<strong>اسم المكتب</strong>.</li>
-        <li>عند الضغط على <strong>أخذ الصور</strong> سيطلب المتصفح إذن الكاميرا: اختر <strong>سماح (Allow)</strong>. إذا لم يظهر، فعّله من إعدادات المتصفح أو الموقع.</li>
+        <li>عند الضغط على <strong>أخذ الصور</strong> سيطلب المتصفح إذن الكاميرا: اختر <strong>سماح (Allow)</strong>.</li>
         <li>التقط 4 صور بالترتيب: <strong>وجه الهوية 1</strong> ← <strong>ظهر الهوية 1</strong> ← <strong>وجه الهوية 2</strong> ← <strong>ظهر الهوية 2</strong>.</li>
         <li>يتم ضغط كل صورة لتكون أقل من <strong>2.5 MB</strong>، ثم تُقرأ بيانات الهوية الأولى لحفظها في <code>info.txt</code>.</li>
       </ol>
@@ -78,7 +78,7 @@
       <label>اسم الأم <input id="motherName" type="text" /></label>
       <label>المحافظة <input id="governorate" type="text" /></label>
       <label>نص إضافي مستخرج <textarea id="rawOcr" rows="4"></textarea></label>
-      <button id="sendBtn" class="btn ok">إرسال الصور الـ 4 وملف info.txt</button>
+      <button id="sendBtn" class="btn ok" disabled>إرسال الصور الـ 4 وملف info.txt</button>
       <p id="finalMsg" style="text-align:center;font-weight:700;margin-top:10px;"></p>
     </div>
   </div>
@@ -125,7 +125,7 @@
       }
       try {
         stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: "environment" }, width: { ideal: 3840 }, height: { ideal: 2160 } },
+          video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } },
           audio: false
         });
         const video = document.getElementById("video");
@@ -162,7 +162,7 @@
     }
 
     async function compressUnderLimit(canvas, maxBytes = 2.5 * 1024 * 1024) {
-      let quality = 0.92;
+      let quality = 0.90;
       let blob = await new Promise(r => canvas.toBlob(r, "image/jpeg", quality));
       while (blob && blob.size > maxBytes && quality > 0.45) {
         quality -= 0.08;
@@ -196,6 +196,10 @@
     };
 
     document.getElementById("retakeBtn").onclick = () => {
+      const targetIndex = captures.every(Boolean) ? 3 : stepIndex;
+      captures[targetIndex] = null;
+      stepIndex = targetIndex;
+      renderThumbs();
       document.getElementById("snapBtn").disabled = false;
       document.getElementById("stepTitle").textContent = STEPS[stepIndex];
     };
@@ -219,7 +223,14 @@
       document.getElementById("reviewCard").classList.remove("hidden");
 
       try {
-        const res = await Tesseract.recognize(captures[0], "ara+eng");
+        const res = await Tesseract.recognize(captures[0], "ara+eng", {
+          logger: (m) => {
+            if (m.status === "recognizing text") {
+              document.getElementById("ocrStatus").textContent =
+                `جاري قراءة النص... ${Math.round((m.progress || 0) * 100)}%`;
+            }
+          }
+        });
         const text = (res.data.text || "").trim();
         document.getElementById("rawOcr").value = text;
         document.getElementById("ocrStatus").textContent = "تمت القراءة الأولية — راجع أو عدّل الحقول قبل الإرسال:";
@@ -232,6 +243,8 @@
         if (govMatch) document.getElementById("governorate").value = govMatch[0].trim();
       } catch {
         document.getElementById("ocrStatus").textContent = "تعذر قراءة النص تلقائياً — يمكنك إدخاله يدوياً.";
+      } finally {
+        document.getElementById("sendBtn").disabled = false;
       }
     };
 
@@ -239,6 +252,7 @@
       const btn = document.getElementById("sendBtn");
       const msg = document.getElementById("finalMsg");
       btn.disabled = true;
+      msg.style.color = "#cbd5e1";
       msg.textContent = "جاري الرفع...";
 
       const rep = document.getElementById("repName").value.trim();
@@ -269,12 +283,12 @@
           headers: { "X-Upload-Key": UPLOAD_KEY },
           body: fd
         });
-        if (!res.ok) throw new Error();
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         msg.style.color = "#4ade80";
         msg.textContent = "✅ تم إرسال الصور الأربع وملف info.txt بنجاح.";
-      } catch {
+      } catch (err) {
         msg.style.color = "#f87171";
-        msg.textContent = "❌ فشل الإرسال، تحقق من رابط الـ Worker و CORS.";
+        msg.textContent = `❌ فشل الإرسال (${err.message})، تحقق من رابط الـ Worker و CORS.`;
         btn.disabled = false;
       }
     };
