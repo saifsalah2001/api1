@@ -1,81 +1,283 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>API Login and Auth Example</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>التقاط وتدقيق الهويات</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --txt:#f8fafc; --muted:#94a3b8; --acc:#2563eb; --ok:#16a34a; --warn:#334155; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, sans-serif; background:var(--bg); color:var(--txt); }
+    .splash { position:fixed; inset:0; background:#020617; display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:999; transition:opacity .4s ease; }
+    .splash.hide { opacity:0; pointer-events:none; }
+    .splash img { width:120px; height:120px; object-fit:contain; border-radius:16px; }
+    .wrap { max-width:520px; margin:0 auto; padding:16px; }
+    .card { background:var(--card); border-radius:14px; padding:16px; margin-bottom:14px; border:1px solid #334155; }
+    .hidden { display:none !important; }
+    label { display:block; font-size:14px; margin-top:10px; color:#e2e8f0; }
+    input, textarea { width:100%; padding:10px 12px; border-radius:10px; border:1px solid #475569; background:#0f172a; color:#fff; margin-top:6px; font-size:15px; }
+    .btn { width:100%; padding:12px; border:none; border-radius:10px; font-size:15px; font-weight:700; cursor:pointer; background:var(--acc); color:#fff; margin-top:12px; }
+    .btn.ok { background:var(--ok); }
+    .btn.warn { background:var(--warn); }
+    .btn:disabled { opacity:.5; cursor:not-allowed; }
+    .cam-box { position:relative; border-radius:12px; overflow:hidden; background:#000; aspect-ratio:16/10; }
+    video { width:100%; height:100%; object-fit:cover; }
+    .frame-guide { position:absolute; inset:10%; border:2.5px dashed rgba(255,255,255,.85); border-radius:12px; pointer-events:none; box-shadow:0 0 0 9999px rgba(0,0,0,.35); }
+    .badge { display:inline-block; padding:5px 10px; border-radius:999px; font-size:13px; margin-top:8px; background:#0f172a; }
+    .thumbs { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-top:10px; }
+    .thumbs img { width:100%; height:110px; object-fit:cover; border-radius:8px; border:1px solid #475569; }
+    .steps { padding-right:18px; color:var(--muted); line-height:1.7; font-size:14px; }
+  </style>
 </head>
 <body>
-  <h1>Login to API</h1>
-  <form id="loginForm">
-    <label>
-      Username: <input type="text" id="username" required />
-    </label><br /><br />
-    <label>
-      Password: <input type="password" id="password" required />
-    </label><br /><br />
-    <button type="submit">Login</button>
-  </form>
 
-  <h2>Response:</h2>
-  <pre id="response"></pre>
+  <div id="splash" class="splash">
+    <img id="logoImg" src="https://via.placeholder.com/150?text=LOGO" alt="الشعار" />
+    <p style="color:#cbd5e1;margin-top:12px;">جاري تحميل النظام...</p>
+  </div>
+
+  <div class="wrap">
+    <div id="introCard" class="card">
+      <h2 style="margin:0 0 8px;">نظام التقاط صور الهويات</h2>
+      <ol class="steps">
+        <li>أدخل <strong>اسم المندوب</strong>، <strong>الاسم الشخصي</strong>، و<strong>اسم المكتب</strong>.</li>
+        <li>عند الضغط على <strong>أخذ الصور</strong> سيطلب المتصفح إذن الكاميرا: اختر <strong>سماح (Allow)</strong>. إذا لم يظهر، فعّله من إعدادات المتصفح أو الموقع.</li>
+        <li>التقط 4 صور بالترتيب: <strong>وجه الهوية 1</strong> ← <strong>ظهر الهوية 1</strong> ← <strong>وجه الهوية 2</strong> ← <strong>ظهر الهوية 2</strong>.</li>
+        <li>يتم ضغط كل صورة لتكون أقل من <strong>2.5 MB</strong>، ثم تُقرأ بيانات الهوية الأولى لحفظها في <code>info.txt</code>.</li>
+      </ol>
+      <button id="goFormBtn" class="btn">أخذ الصور</button>
+    </div>
+
+    <div id="metaCard" class="card hidden">
+      <h3 style="margin:0 0 6px;">البيانات المطلوبة قبل فتح الكاميرا</h3>
+      <label>اسم المندوب <input id="repName" type="text" required placeholder="مثال: أحمد كريم" /></label>
+      <label>الاسم الشخصي <input id="personName" type="text" required placeholder="مثال: علي حسين" /></label>
+      <label>اسم المكتب <input id="officeName" type="text" required placeholder="مثال: مكتب الكرخ" /></label>
+      <button id="openCamBtn" class="btn ok">فتح الكاميرا والبدء</button>
+      <p id="permHint" style="color:#fbbf24;font-size:13px;margin-top:8px;"></p>
+    </div>
+
+    <div id="camCard" class="card hidden">
+      <h3 id="stepTitle" style="margin:0 0 8px;">الخطوة 1 من 4: وجه الهوية الأولى</h3>
+      <div class="cam-box">
+        <video id="video" autoplay playsinline muted></video>
+        <div class="frame-guide"></div>
+      </div>
+      <div id="lightStatus" class="badge">فحص الإضاءة: جاري القياس...</div>
+      <button id="snapBtn" class="btn ok">التقاط الصورة</button>
+      <button id="retakeBtn" class="btn warn hidden">إعادة تصوير الصورة الحالية</button>
+      <div id="thumbs" class="thumbs"></div>
+      <button id="toReviewBtn" class="btn hidden">متابعة إلى قراءة البيانات والإرسال</button>
+    </div>
+
+    <div id="reviewCard" class="card hidden">
+      <h3 style="margin:0 0 8px;">بيانات الهوية الأولى (ملف info.txt)</h3>
+      <p id="ocrStatus" style="color:#94a3b8;font-size:13px;">جاري قراءة النص...</p>
+      <label>الاسم <input id="idName" type="text" /></label>
+      <label>اسم الأم <input id="motherName" type="text" /></label>
+      <label>المحافظة <input id="governorate" type="text" /></label>
+      <label>نص إضافي مستخرج <textarea id="rawOcr" rows="4"></textarea></label>
+      <button id="sendBtn" class="btn ok">إرسال الصور الـ 4 وملف info.txt</button>
+      <p id="finalMsg" style="text-align:center;font-weight:700;margin-top:10px;"></p>
+    </div>
+  </div>
+
+  <canvas id="workCanvas" class="hidden"></canvas>
 
   <script>
-    const loginForm = document.getElementById('loginForm');
-    const responseEl = document.getElementById('response');
+    const WORKER_URL = "https://id-uploader.ills87040.workers.dev";
+    const UPLOAD_KEY = "1234";
+    const LOGO_URL = "https://www.next.iq/images/Picture1.png";
 
-    loginForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
+    document.getElementById("logoImg").src = LOGO_URL;
 
-      const username = document.getElementById('username').value.trim();
-      const password = document.getElementById('password').value;
+    const STEPS = [
+      "الخطوة 1 من 4: وجه الهوية الأولى",
+      "الخطوة 2 من 4: ظهر الهوية الأولى",
+      "الخطوة 3 من 4: وجه الهوية الثانية",
+      "الخطوة 4 من 4: ظهر الهوية الثانية"
+    ];
 
-      responseEl.textContent = 'Logging in...';
+    const captures = [null, null, null, null];
+    let stepIndex = 0;
+    let stream = null;
+    let checkTimer = null;
+
+    setTimeout(() => {
+      const sp = document.getElementById("splash");
+      sp.classList.add("hide");
+      setTimeout(() => sp.remove(), 450);
+    }, 1800);
+
+    document.getElementById("goFormBtn").onclick = () => {
+      document.getElementById("introCard").classList.add("hidden");
+      document.getElementById("metaCard").classList.remove("hidden");
+    };
+
+    document.getElementById("openCamBtn").onclick = async () => {
+      const rep = document.getElementById("repName").value.trim();
+      const person = document.getElementById("personName").value.trim();
+      const office = document.getElementById("officeName").value.trim();
+      if (!rep || !person || !office) {
+        document.getElementById("permHint").textContent = "يرجى تعبئة الحقول الثلاثة أولاً.";
+        return;
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" }, width: { ideal: 3840 }, height: { ideal: 2160 } },
+          audio: false
+        });
+        const video = document.getElementById("video");
+        video.srcObject = stream;
+        document.getElementById("metaCard").classList.add("hidden");
+        document.getElementById("camCard").classList.remove("hidden");
+        startQualityMonitor(video);
+      } catch {
+        document.getElementById("permHint").textContent =
+          "تعذر فتح الكاميرا. تأكد من الضغط على (سماح) أو تفعيل الكاميرا من إعدادات المتصفح.";
+      }
+    };
+
+    function startQualityMonitor(video) {
+      const c = document.createElement("canvas");
+      const ctx = c.getContext("2d", { willReadFrequently: true });
+      const badge = document.getElementById("lightStatus");
+
+      clearInterval(checkTimer);
+      checkTimer = setInterval(() => {
+        if (video.readyState < 2 || !video.videoWidth) return;
+        c.width = 160; c.height = 90;
+        ctx.drawImage(video, 0, 0, 160, 90);
+        const data = ctx.getImageData(0, 0, 160, 90).data;
+        let sum = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          sum += 0.299 * data[i] + 0.587 * data[i+1] + 0.114 * data[i+2];
+        }
+        const avg = sum / (data.length / 4);
+        if (avg < 55) badge.textContent = "⚠️ الإضاءة ضعيفة — قرّب من مصدر نور";
+        else if (avg > 225) badge.textContent = "⚠️ الإضاءة قوية جداً — تجنب الانعكاس";
+        else badge.textContent = "✅ الإضاءة جيدة — ضع الهوية داخل الإطار";
+      }, 500);
+    }
+
+    async function compressUnderLimit(canvas, maxBytes = 2.5 * 1024 * 1024) {
+      let quality = 0.92;
+      let blob = await new Promise(r => canvas.toBlob(r, "image/jpeg", quality));
+      while (blob && blob.size > maxBytes && quality > 0.45) {
+        quality -= 0.08;
+        blob = await new Promise(r => canvas.toBlob(r, "image/jpeg", quality));
+      }
+      return blob;
+    }
+
+    document.getElementById("snapBtn").onclick = async () => {
+      const video = document.getElementById("video");
+      if (!video.videoWidth) return;
+
+      const canvas = document.getElementById("workCanvas");
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext("2d").drawImage(video, 0, 0);
+
+      const blob = await compressUnderLimit(canvas);
+      captures[stepIndex] = blob;
+
+      renderThumbs();
+      document.getElementById("retakeBtn").classList.remove("hidden");
+
+      if (stepIndex < 3) {
+        stepIndex++;
+        document.getElementById("stepTitle").textContent = STEPS[stepIndex];
+      } else {
+        document.getElementById("toReviewBtn").classList.remove("hidden");
+        document.getElementById("snapBtn").disabled = true;
+      }
+    };
+
+    document.getElementById("retakeBtn").onclick = () => {
+      document.getElementById("snapBtn").disabled = false;
+      document.getElementById("stepTitle").textContent = STEPS[stepIndex];
+    };
+
+    function renderThumbs() {
+      const box = document.getElementById("thumbs");
+      box.innerHTML = "";
+      captures.forEach((b, i) => {
+        if (!b) return;
+        const img = document.createElement("img");
+        img.src = URL.createObjectURL(b);
+        img.alt = `صورة ${i + 1}`;
+        box.appendChild(img);
+      });
+    }
+
+    document.getElementById("toReviewBtn").onclick = async () => {
+      clearInterval(checkTimer);
+      stream?.getTracks().forEach(t => t.stop());
+      document.getElementById("camCard").classList.add("hidden");
+      document.getElementById("reviewCard").classList.remove("hidden");
 
       try {
-        // 1. إرسال طلب POST لتسجيل الدخول
-        const loginResponse = await fetch('http://31.223.185.3/admin/api/index.php/api/login', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({ username, password })
-        });
+        const res = await Tesseract.recognize(captures[0], "ara+eng");
+        const text = (res.data.text || "").trim();
+        document.getElementById("rawOcr").value = text;
+        document.getElementById("ocrStatus").textContent = "تمت القراءة الأولية — راجع أو عدّل الحقول قبل الإرسال:";
 
-        if (!loginResponse.ok) {
-          throw new Error(`Login failed: ${loginResponse.status} ${loginResponse.statusText}`);
-        }
-
-        const loginData = await loginResponse.json();
-
-        if (!loginData.token) {
-          throw new Error('No token received from login.');
-        }
-
-        responseEl.textContent = 'Login successful. Fetching auth data...';
-
-        // 2. استخدام التوكن في طلب GET إلى /auth
-        const authResponse = await fetch('http://31.223.185.3/admin/api/index.php/api/auth', {
-          method: 'GET',
-          headers: {
-            'Authorization': `Bearer ${loginData.token}`,
-            'Accept': 'application/json'
-          }
-        });
-
-        if (!authResponse.ok) {
-          throw new Error(`Auth request failed: ${authResponse.status} ${authResponse.statusText}`);
-        }
-
-        const authData = await authResponse.json();
-
-        // 3. عرض البيانات
-        responseEl.textContent = JSON.stringify(authData, null, 2);
-
-      } catch (error) {
-        responseEl.textContent = `Error: ${error.message}`;
+        const nameMatch = text.match(/(?:الاسم|الإسم)\s*[:\-]?\s*(.+)/);
+        const motherMatch = text.match(/(?:اسم الأم|الام|الأم)\s*[:\-]?\s*(.+)/);
+        const govMatch = text.match(/(?:المحافظة|بغداد|البصرة|نينوى|أربيل|النجف|كربلاء|الأنبار|ديالى|ذي قار|بابل|واسط|ميسان|المثنى|الديوانية|صلاح الدين|كركوك|دهوك)/);
+        if (nameMatch) document.getElementById("idName").value = nameMatch[1].split("\n")[0].trim();
+        if (motherMatch) document.getElementById("motherName").value = motherMatch[1].split("\n")[0].trim();
+        if (govMatch) document.getElementById("governorate").value = govMatch[0].trim();
+      } catch {
+        document.getElementById("ocrStatus").textContent = "تعذر قراءة النص تلقائياً — يمكنك إدخاله يدوياً.";
       }
-    });
+    };
+
+    document.getElementById("sendBtn").onclick = async () => {
+      const btn = document.getElementById("sendBtn");
+      const msg = document.getElementById("finalMsg");
+      btn.disabled = true;
+      msg.textContent = "جاري الرفع...";
+
+      const rep = document.getElementById("repName").value.trim();
+      const person = document.getElementById("personName").value.trim();
+      const office = document.getElementById("officeName").value.trim();
+
+      const infoContent = [
+        `اسم المندوب: ${rep}`,
+        `الاسم الشخصي: ${person}`,
+        `اسم المكتب: ${office}`,
+        `الاسم (من الهوية 1): ${document.getElementById("idName").value.trim()}`,
+        `اسم الأم: ${document.getElementById("motherName").value.trim()}`,
+        `المحافظة: ${document.getElementById("governorate").value.trim()}`,
+        `--- نص OCR الخام ---`,
+        document.getElementById("rawOcr").value.trim()
+      ].join("\n");
+
+      const infoBlob = new Blob([infoContent], { type: "text/plain;charset=utf-8" });
+
+      const fd = new FormData();
+      fd.append("person", `${office}_${person}`);
+      captures.forEach((b, i) => fd.append(`id_photo_${i + 1}`, b, `id_${i + 1}.jpg`));
+      fd.append("info_txt", infoBlob, "info.txt");
+
+      try {
+        const res = await fetch(WORKER_URL, {
+          method: "POST",
+          headers: { "X-Upload-Key": UPLOAD_KEY },
+          body: fd
+        });
+        if (!res.ok) throw new Error();
+        msg.style.color = "#4ade80";
+        msg.textContent = "✅ تم إرسال الصور الأربع وملف info.txt بنجاح.";
+      } catch {
+        msg.style.color = "#f87171";
+        msg.textContent = "❌ فشل الإرسال، تحقق من رابط الـ Worker و CORS.";
+        btn.disabled = false;
+      }
+    };
   </script>
 </body>
 </html>
