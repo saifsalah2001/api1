@@ -42,7 +42,7 @@
       <h2 style="margin:0 0 8px;">نظام التقاط صور الهويات</h2>
       <ol class="steps">
         <li>أدخل <strong>اسم المندوب</strong>، <strong>الاسم الشخصي</strong>، و<strong>اسم المكتب</strong>.</li>
-        <li>عند الضغط على <strong>أخذ الصور</strong> سيطلب المتصفح إذن الكاميرا: اختر <strong>سماح (Allow)</strong>.</li>
+        <li>عند الضغط على <strong>أخذ الصور</strong> سيطلب المتصفح إذن الكاميرا: اختر <strong>سماح (Allow)</strong>. إذا لم يظهر، فعّله من إعدادات المتصفح أو الموقع.</li>
         <li>التقط 4 صور بالترتيب: <strong>وجه الهوية 1</strong> ← <strong>ظهر الهوية 1</strong> ← <strong>وجه الهوية 2</strong> ← <strong>ظهر الهوية 2</strong>.</li>
         <li>يتم ضغط كل صورة لتكون أقل من <strong>2.5 MB</strong>، ثم تُقرأ بيانات الهوية الأولى لحفظها في <code>info.txt</code>.</li>
       </ol>
@@ -79,7 +79,7 @@
       <label>المحافظة <input id="governorate" type="text" /></label>
       <label>نص إضافي مستخرج <textarea id="rawOcr" rows="4"></textarea></label>
       <button id="sendBtn" class="btn ok" disabled>إرسال الصور الـ 4 وملف info.txt</button>
-      <p id="finalMsg" style="text-align:center;font-weight:700;margin-top:10px;"></p>
+      <p id="finalMsg" style="text-align:center;font-weight:700;margin-top:10px;word-break:break-word;"></p>
     </div>
   </div>
 
@@ -283,12 +283,24 @@
           headers: { "X-Upload-Key": UPLOAD_KEY },
           body: fd
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const raw = await res.text();
+        let parsed = null;
+        try { parsed = JSON.parse(raw); } catch {}
+
+        if (!res.ok) {
+          const detail = parsed
+            ? `stage=${parsed.stage} | status=${res.status} | ${JSON.stringify(parsed)}`
+            : `status=${res.status} | ${raw.slice(0, 300)}`;
+          throw new Error(detail);
+        }
+
         msg.style.color = "#4ade80";
-        msg.textContent = "✅ تم إرسال الصور الأربع وملف info.txt بنجاح.";
+        msg.textContent = `✅ تم الإرسال بنجاح إلى المجلد: ${parsed?.folder || ""}`;
       } catch (err) {
+        console.error("Upload diagnostic:", err);
         msg.style.color = "#f87171";
-        msg.textContent = `❌ فشل الإرسال (${err.message})، تحقق من رابط الـ Worker و CORS.`;
+        msg.textContent = `❌ ${err.message || "Failed to fetch (تحقق من الرابط/CORS/الشبكة)"}`;
         btn.disabled = false;
       }
     };
