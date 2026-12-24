@@ -538,7 +538,7 @@
             accuracy: Math.round(pos.coords.accuracy)
           };
           status.style.color = "#4ade80";
-          status.textContent = `تم تسجيل الموقع (${state.gps.lat.toFixed(6)}, ${state.gps.lng.toFixed(6)}) بدقة ±${state.gps.accuracy}m.`;
+          status.textContent = ` اضغط على التالي `;
           nextBtn.disabled = false;
         },
         (err) => {
@@ -746,7 +746,7 @@
     };
 
     document.getElementById("snapFaceBtn").onclick = async () => {
-      const video = document.getElementById("faceVideo");
+ const video = document.getElementById("faceVideo");
       if (!video.videoWidth) return;
       const canvas = document.getElementById("workCanvas");
       canvas.width = video.videoWidth;
@@ -760,7 +760,10 @@
 
       state.faceCapture = await compressUnderLimit(canvas);
       faceStream?.getTracks().forEach(t => t.stop());
-      openFaceStage();
+
+      showCard("stepReviewCard", 10);
+      renderReview();
+      await runOcr();
     };
 
     document.getElementById("retakeFaceBtn").onclick = () => {
@@ -784,23 +787,23 @@
         ["اسم الأم", state.motherName],
         ["العنوان", state.address],
         ["خطوط التفعيل", state.lines.map((l, i) => `${i + 1}. ${l}`).join("\n")],
-        ["الموقع الجغرافي (GPS)", state.gps ? `${state.gps.lat}, ${state.gps.lng} (±${state.gps.accuracy}m)` : "غير متوفر"]
+     //   ["الموقع الجغرافي (GPS)", state.gps ? `${state.gps.lat}, ${state.gps.lng} (±${state.gps.accuracy}m)` : "غير متوفر"]
       ];
       document.getElementById("summaryList").innerHTML = rows.map(([k, v]) => `
         <div class="sum-item"><div class="sum-k">${k}</div><div class="sum-v">${v}</div></div>
       `).join("");
 
-      const imgs = document.getElementById("reviewImgs");
-      imgs.innerHTML = "";
-      const allPhotos = [...state.captures, state.faceCapture];
-      const labels = [...DOC_STEPS, "صورة الوجه"];
-      allPhotos.forEach((b, i) => {
-        if (!b) return;
-        const img = document.createElement("img");
-        img.src = URL.createObjectURL(b);
-        img.alt = labels[i];
-        imgs.appendChild(img);
-      });
+    //  const imgs = document.getElementById("reviewImgs");
+    //  imgs.innerHTML = "";
+    //  const allPhotos = [...state.captures, state.faceCapture];
+    //  const labels = [...DOC_STEPS, "صورة الوجه"];
+    //  allPhotos.forEach((b, i) => {
+    //    if (!b) return;
+    //    const img = document.createElement("img");
+    //    img.src = URL.createObjectURL(b);
+    //    img.alt = labels[i];
+    //    imgs.appendChild(img);
+    //  });
     }
 
     async function runOcr() {
