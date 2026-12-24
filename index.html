@@ -241,7 +241,6 @@
       <h2>بيانات القضاء والمندوب</h2>
       <label>القضاء
         <select id="districtSelect">
-          <option value="">اختر</option>
           <option value="خانقين">خانقين</option>
           <option value="بعقوبة">بعقوبة</option>
           <option value="بلدروز">بلدروز</option>
@@ -382,7 +381,6 @@
     <!-- 9. Success & Exit -->
     <div id="stepDoneCard" class="card hidden" style="text-align:center;padding:28px 18px;">
       <h2 style="color:#4ade80;margin-bottom:10px;">تم الإرسال بنجاح , شكراً جزيلاً</h2>
-      <p id="doneFolderText" class="lead" style="margin-bottom:18px;"></p>
       <button id="exitBtn" type="button" class="btn warn">الخروج</button>
     </div>
   </div>
@@ -544,7 +542,7 @@
             accuracy: Math.round(pos.coords.accuracy)
           };
           status.style.color = "#4ade80";
-          status.textContent = `تم تسجيل الموقع (${state.gps.lat.toFixed(6)}, ${state.gps.lng.toFixed(6)}) بدقة ±${state.gps.accuracy}m.`;
+          status.textContent = `تم تسجيل الموقع , اضغط على التالي `;
           nextBtn.disabled = false;
         },
         (err) => {
