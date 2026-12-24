@@ -114,11 +114,6 @@
       border-radius: 12px; padding: 12px; margin-top: 10px;
       font-size: 13.5px; line-height: 1.75; color: #cbd5e1;
     }
-    .os-badges { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-    .os-badge {
-      padding: 6px 10px; border-radius: 9px; font-size: 12.5px;
-      background: #172540; border: 1px solid #324a75; color: #e2e8f0;
-    }
 
     .cam-box {
       position: relative; border-radius: 12px; overflow: hidden;
@@ -189,8 +184,6 @@
     }
     .sum-k { color: var(--muted); font-size: 12px; margin-bottom: 3px; }
     .sum-v { color: #f8fafc; font-weight: 600; white-space: pre-wrap; word-break: break-word; }
-    .review-imgs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
-    .review-imgs img { width: 100%; height: 115px; object-fit: cover; border-radius: 9px; border: 1px solid var(--line); }
 
     .progress-bar {
       width: 100%; height: 8px; border-radius: 999px;
@@ -380,11 +373,17 @@
       <div class="progress-bar"><div id="ocrBar" class="progress-fill"></div></div>
 
       <div id="summaryList" class="summary-list"></div>
-      <div id="reviewImgs" class="review-imgs"></div>
 
       <button id="submitAllBtn" type="button" class="btn ok" disabled>إرسال البيانات والصور</button>
       <button id="restartBtn" type="button" class="btn ghost">إعادة ملء المعلومات</button>
       <p id="finalMsg" class="msg"></p>
+    </div>
+
+    <!-- 9. Success & Exit -->
+    <div id="stepDoneCard" class="card hidden" style="text-align:center;padding:28px 18px;">
+      <h2 style="color:#4ade80;margin-bottom:10px;">تم الإرسال بنجاح , شكراً جزيلاً</h2>
+      <p id="doneFolderText" class="lead" style="margin-bottom:18px;"></p>
+      <button id="exitBtn" type="button" class="btn warn">الخروج</button>
     </div>
   </div>
 
@@ -427,10 +426,18 @@
     let previewUrl = null;
 
     function showCard(id, stageNum) {
-      ["stepDistrictCard", "stepPersonCard", "stepGpsCard", "stepDocsIntroCard", "stepCamCard", "stepFaceCard", "stepReviewCard"]
-        .forEach(c => document.getElementById(c).classList.add("hidden"));
+      [
+        "stepDistrictCard",
+        "stepPersonCard",
+        "stepGpsCard",
+        "stepDocsIntroCard",
+        "stepCamCard",
+        "stepFaceCard",
+        "stepReviewCard",
+        "stepDoneCard"
+      ].forEach(c => document.getElementById(c).classList.add("hidden"));
       document.getElementById(id).classList.remove("hidden");
-      document.getElementById("stagePill").textContent = `المرحلة ${stageNum} / 10`;
+      document.getElementById("stagePill").textContent = stageNum ? `المرحلة ${stageNum} / 10` : "مكتمل";
     }
 
     window.addEventListener("load", () => {
@@ -512,7 +519,6 @@
       showCard("stepGpsCard", 3);
     };
 
-    // GPS Modal -> Confirm -> Request GPS
     document.getElementById("gpsOpenGuideBtn").onclick = () => {
       document.getElementById("gpsGuideModal").classList.remove("hidden");
     };
@@ -538,7 +544,7 @@
             accuracy: Math.round(pos.coords.accuracy)
           };
           status.style.color = "#4ade80";
-          status.textContent = ` اضغط على التالي `;
+          status.textContent = `تم تسجيل الموقع (${state.gps.lat.toFixed(6)}, ${state.gps.lng.toFixed(6)}) بدقة ±${state.gps.accuracy}m.`;
           nextBtn.disabled = false;
         },
         (err) => {
@@ -715,16 +721,9 @@
 
       const liveBox = document.getElementById("faceLiveBox");
       const capBox = document.getElementById("faceCapturedBox");
-      if (state.faceCapture) {
-        liveBox.classList.add("hidden");
-        capBox.classList.remove("hidden");
-        setPreview(document.getElementById("facePreviewImg"), state.faceCapture);
-        document.getElementById("faceSize").textContent = formatSize(state.faceCapture.size);
-        return;
-      }
-
       capBox.classList.add("hidden");
       liveBox.classList.remove("hidden");
+
       try {
         faceStream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: { ideal: "user" }, width: { ideal: 1280 }, height: { ideal: 720 } },
@@ -746,7 +745,7 @@
     };
 
     document.getElementById("snapFaceBtn").onclick = async () => {
- const video = document.getElementById("faceVideo");
+      const video = document.getElementById("faceVideo");
       if (!video.videoWidth) return;
       const canvas = document.getElementById("workCanvas");
       canvas.width = video.videoWidth;
@@ -787,23 +786,11 @@
         ["اسم الأم", state.motherName],
         ["العنوان", state.address],
         ["خطوط التفعيل", state.lines.map((l, i) => `${i + 1}. ${l}`).join("\n")],
-     //   ["الموقع الجغرافي (GPS)", state.gps ? `${state.gps.lat}, ${state.gps.lng} (±${state.gps.accuracy}m)` : "غير متوفر"]
+      //  ["الموقع الجغرافي (GPS)", state.gps ? `${state.gps.lat}, ${state.gps.lng} (±${state.gps.accuracy}m)` : "غير متوفر"]
       ];
       document.getElementById("summaryList").innerHTML = rows.map(([k, v]) => `
         <div class="sum-item"><div class="sum-k">${k}</div><div class="sum-v">${v}</div></div>
       `).join("");
-
-    //  const imgs = document.getElementById("reviewImgs");
-    //  imgs.innerHTML = "";
-    //  const allPhotos = [...state.captures, state.faceCapture];
-    //  const labels = [...DOC_STEPS, "صورة الوجه"];
-    //  allPhotos.forEach((b, i) => {
-    //    if (!b) return;
-    //    const img = document.createElement("img");
-    //    img.src = URL.createObjectURL(b);
-    //    img.alt = labels[i];
-    //    imgs.appendChild(img);
-    //  });
     }
 
     async function runOcr() {
@@ -875,8 +862,10 @@
         try { parsed = JSON.parse(raw); } catch {}
         if (!res.ok) throw new Error(parsed ? JSON.stringify(parsed) : `HTTP ${res.status}: ${raw.slice(0, 250)}`);
 
-        msg.style.color = "#4ade80";
-        msg.textContent = `✅ تم الإرسال بنجاح إلى المجلد: ${parsed?.folder || ""}`;
+        msg.textContent = "";
+        document.getElementById("doneFolderText").textContent =
+          parsed?.folder ? `المجلد: ${parsed.folder}` : "";
+        showCard("stepDoneCard", null);
       } catch (err) {
         msg.style.color = "#f87171";
         msg.textContent = `❌ فشل الإرسال: ${err.message}`;
@@ -888,16 +877,30 @@
       clearInterval(monitorTimer);
       docStream?.getTracks().forEach(t => t.stop());
       faceStream?.getTracks().forEach(t => t.stop());
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+        previewUrl = null;
+      }
       Object.assign(state, {
         district: "", repName: "", officeName: "", fullName: "", motherName: "",
         address: "", lines: [""], gps: null, captures: [null, null, null, null],
         faceCapture: null, stepIndex: 0, ocrText: ""
       });
-      ["districtSelect", "repName", "officeName", "fullName", "motherName", "address", "finalMsg", "gpsStatus"]
-        .forEach(id => { document.getElementById(id).value = ""; document.getElementById(id).textContent = ""; });
+      document.getElementById("districtSelect").value = "";
+      ["repName", "officeName", "fullName", "motherName", "address"].forEach(id => {
+        document.getElementById(id).value = "";
+      });
+      ["finalMsg", "gpsStatus", "camErrMsg", "errStep1", "errStep2", "doneFolderText"].forEach(id => {
+        document.getElementById(id).textContent = "";
+      });
       document.getElementById("gpsNextBtn").disabled = true;
       renderLines();
       showCard("stepDistrictCard", 1);
+    };
+
+    document.getElementById("exitBtn").onclick = () => {
+      document.getElementById("restartBtn").click();
+      try { window.close(); } catch {}
     };
   </script>
 </body>
