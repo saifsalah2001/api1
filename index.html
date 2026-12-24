@@ -112,7 +112,7 @@
     .hint-box {
       background: var(--card-2); border: 1px solid var(--line);
       border-radius: 12px; padding: 12px; margin-top: 10px;
-      font-size: 13.5px; line-height: 1.7; color: #cbd5e1;
+      font-size: 13.5px; line-height: 1.75; color: #cbd5e1;
     }
     .os-badges { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
     .os-badge {
@@ -133,6 +133,36 @@
     .frame-guide.good { border-color: #4ade80; border-style: solid; }
     .frame-guide.bad { border-color: #f87171; border-style: solid; }
 
+    /* Face Capture White Light Ring */
+    .face-box {
+      position: relative; border-radius: 14px; overflow: hidden;
+      background: #fff; aspect-ratio: 3 / 4; border: 2px solid #e2e8f0;
+    }
+    .face-box video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+    .face-circle-mask {
+      position: absolute;
+      width: 240px;
+      height: 300px;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      border: 3px solid #2563eb;
+      box-shadow: 0 0 0 9999px rgba(255, 255, 255, 0.92);
+      pointer-events: none;
+    }
+
+    .preview-box {
+      border-radius: 12px; overflow: hidden; background: #070d1a;
+      border: 1px solid var(--line); margin-top: 8px;
+    }
+    .preview-box img { width: 100%; max-height: 280px; object-fit: contain; display: block; }
+    .preview-meta {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 9px 12px; background: var(--card-2); font-size: 12.5px; color: #cbd5e1;
+    }
+    .done-txt { color: #4ade80; font-weight: 700; }
+
     .diag-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
     .diag-chip {
       background: var(--card-2); border: 1px solid var(--line); border-radius: 10px;
@@ -142,25 +172,15 @@
     .diag-chip.bad { border-color: #991b1b; color: #fca5a5; }
 
     .alert-modal {
-      position: fixed; inset: 0; background: rgba(2,6,23,.78);
+      position: fixed; inset: 0; background: rgba(2,6,23,.82);
       display: flex; align-items: center; justify-content: center;
-      z-index: 900; padding: 18px;
+      z-index: 950; padding: 18px;
     }
     .alert-card {
-      width: 100%; max-width: 400px; background: var(--card);
-      border: 1px solid #ef4444; border-radius: 14px; padding: 18px;
-      text-align: center;
+      width: 100%; max-width: 420px; background: var(--card);
+      border: 1px solid #3b5078; border-radius: 14px; padding: 18px;
+      text-align: right;
     }
-
-    .thumbs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
-    .thumb-slot {
-      background: var(--card-2); border: 1px solid var(--line);
-      border-radius: 10px; padding: 6px; cursor: pointer;
-    }
-    .thumb-slot.active { border-color: var(--acc); box-shadow: 0 0 0 1px var(--acc); }
-    .thumb-slot img { width: 100%; height: 92px; object-fit: cover; border-radius: 7px; display: block; background: #070d1a; }
-    .thumb-meta { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); margin-top: 6px; }
-    .done-txt { color: #4ade80; font-weight: 700; }
 
     .summary-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
     .sum-item {
@@ -188,9 +208,23 @@
     <img id="splashLogo" src="https://www.next.iq/images/Picture1.png" alt="شعار النظام" />
   </div>
 
-  <!-- Alert Modal for Camera Quality -->
-  <div id="qualityModal" class="alert-modal hidden" role="dialog" aria-modal="true">
+  <!-- GPS Guide Modal -->
+  <div id="gpsGuideModal" class="alert-modal hidden" role="dialog" aria-modal="true">
     <div class="alert-card">
+      <h3 style="color:#93c5fd;">كيفية تفعيل ومنح صلاحية الموقع (GPS)</h3>
+      <div class="hint-box">
+        1. تأكد من تشغيل خدمة الموقع (Location / GPS) في جهازك.<br />
+        2. عند ظهور نافذة المتصفح اختر <strong>سماح (Allow)</strong>.<br />
+        • <strong>iPhone:</strong> الإعدادات ← الخصوصية والأمن ← خدمات الموقع ← Safari ← أثناء استخدام التطبيق.<br />
+        • <strong>Android:</strong> اسحب القائمة العلوية وشغّل الموقع، ثم اختر سماح للمتصفح.
+      </div>
+      <button id="gpsGuideOkBtn" type="button" class="btn ok">تم</button>
+    </div>
+  </div>
+
+  <!-- Camera Quality Alert Modal -->
+  <div id="qualityModal" class="alert-modal hidden" role="dialog" aria-modal="true">
+    <div class="alert-card" style="border-color:#ef4444;text-align:center;">
       <h3 style="color:#fca5a5;">تنبيه قبل الالتقاط</h3>
       <p id="qualityModalText" class="lead" style="color:#f8fafc;"></p>
       <button id="qualityOkBtn" type="button" class="btn ok">حسناً</button>
@@ -206,7 +240,7 @@
           <div class="brand-sub">إدخال وتدقيق البيانات</div>
         </div>
       </div>
-      <span id="stagePill" class="step-pill">المرحلة 1 / 6</span>
+      <span id="stagePill" class="step-pill">المرحلة 1 / 10</span>
     </div>
 
     <!-- 2. District, Agent, Office -->
@@ -233,7 +267,7 @@
       <button id="nextStep1Btn" type="button" class="btn">التالي</button>
     </div>
 
-    <!-- 3. Person Details & Activation Lines (up to 5) -->
+    <!-- 3. Person Details & Activation Lines -->
     <div id="stepPersonCard" class="card hidden">
       <h2>بيانات المشترك وخطوط التفعيل</h2>
       <label>الاسم الرباعي
@@ -251,66 +285,101 @@
       <button id="nextStep2Btn" type="button" class="btn">التالي</button>
     </div>
 
-    <!-- 4. GPS Permission Intro -->
+    <!-- 4. GPS Permission Step -->
     <div id="stepGpsCard" class="card hidden">
       <h2>الموقع الجغرافي (GPS)</h2>
       <div class="hint-box">
-        سوف يطلب منك الموقع الجغرافي لتسجيل إحداثيات نقطة البيع بدقة. يرجى السماح للصفحة باستخدام الـ GPS ثم الضغط على <strong>تم</strong>.
-        <div class="os-badges">
-          <span class="os-badge">📱 iPhone: الإعدادات ← الخصوصية ← خدمات الموقع ← Safari</span>
-          <span class="os-badge">🤖 Android: فعّل الموقع واسمح للمتصفح عند الظهور</span>
-        </div>
+        سيتم فتح نافذة تشرح كيفية تشغيل الموقع ومنح الصلاحية. بعد الضغط على <strong>تم</strong> سيتم طلب GPS وتسجيل إحداثياتك.
       </div>
       <p id="gpsStatus" class="msg" style="color:#fbbf24;text-align:right;"></p>
       <div class="row-btns">
-        <button id="gpsConfirmBtn" type="button" class="btn ok">تم</button>
+        <button id="gpsOpenGuideBtn" type="button" class="btn ok">شرح وتفعيل GPS</button>
         <button id="gpsNextBtn" type="button" class="btn" disabled>التالي</button>
       </div>
     </div>
 
-    <!-- 5. Camera Intro -->
+    <!-- 5. Documents Camera Intro -->
     <div id="stepDocsIntroCard" class="card hidden">
       <h2>صور المستمسكات</h2>
       <div class="hint-box">
-        المطلوب التقاط صور المستمسكات: <strong>البطاقة الموحدة</strong> + <strong>بطاقة السكن</strong> (4 صور بالترتيب).
-        <br />يرجى تكييف بيئة التصوير (إضاءة قوية ومتوازنة، بدون انعكاس، وتثبيت الفوكس) والسماح للكاميرا بالعمل.
+        المطلوب التقاط صور المستمسكات: <strong>البطاقة الموحدة</strong> + <strong>بطاقة السكن</strong> (كل صورة في خطوة منفصلة)، ثم <strong>أخذ صورة للوجه</strong>.
       </div>
       <p id="camErrMsg" class="msg" style="color:#fca5a5;text-align:right;"></p>
       <button id="allowCamBtn" type="button" class="btn ok">السماح للكاميرا والبدء</button>
     </div>
 
-    <!-- 6. Camera Capture (4 photos) -->
+    <!-- 6. Single-Photo Document Camera -->
     <div id="stepCamCard" class="card hidden">
       <div class="topbar" style="margin-bottom:8px;">
         <h3 id="camStepTitle" style="margin:0;font-size:15.5px;">الوجه الأمامي للبطاقة الموحدة</h3>
-        <span id="camCountPill" class="step-pill">0 / 4</span>
-      </div>
-      <div class="cam-box">
-        <video id="video" autoplay playsinline muted></video>
-        <div id="frameGuide" class="frame-guide"></div>
+        <span id="camCountPill" class="step-pill">صورة 1 من 4</span>
       </div>
 
-      <div class="diag-grid">
-        <div id="chipLight" class="diag-chip">الإضاءة: --</div>
-        <div id="chipFocus" class="diag-chip">الفوكس: --</div>
-        <div id="chipAlign" class="diag-chip">التمركز: --</div>
+      <div id="liveViewBox">
+        <div class="cam-box">
+          <video id="video" autoplay playsinline muted></video>
+          <div id="frameGuide" class="frame-guide"></div>
+        </div>
+        <div class="diag-grid">
+          <div id="chipLight" class="diag-chip">الإضاءة: --</div>
+          <div id="chipFocus" class="diag-chip">الفوكس: --</div>
+          <div id="chipAlign" class="diag-chip">التمركز: --</div>
+        </div>
+        <button id="snapBtn" type="button" class="btn ok">التقاط هذه الصورة</button>
       </div>
 
-      <button id="snapBtn" type="button" class="btn ok">التقاط الصورة</button>
-      <div id="thumbs" class="thumbs"></div>
-      <button id="camNextBtn" type="button" class="btn hidden">التالي</button>
+      <div id="capturedBox" class="hidden">
+        <div class="preview-box">
+          <img id="capturedPreviewImg" alt="معاينة الصورة الملتقطة" />
+          <div class="preview-meta">
+            <span id="capturedLabel">تم الالتقاط</span>
+            <span id="capturedSize" class="done-txt">--</span>
+          </div>
+        </div>
+        <div class="row-btns">
+          <button id="retakeSingleBtn" type="button" class="btn warn">إعادة تصوير هذه الصورة</button>
+          <button id="camNextBtn" type="button" class="btn ok">التالي</button>
+        </div>
+      </div>
     </div>
 
-    <!-- 7. Review & Submit -->
+    <!-- 7. Face Capture Screen (White screen outside circle) -->
+    <div id="stepFaceCard" class="card hidden">
+      <div class="topbar" style="margin-bottom:8px;">
+        <h3 style="margin:0;font-size:16px;">أخذ صورة للوجه</h3>
+        <span class="step-pill">إضاءة أمامية</span>
+      </div>
+
+      <div id="faceLiveBox">
+        <div class="face-box">
+          <video id="faceVideo" autoplay playsinline muted></video>
+          <div class="face-circle-mask"></div>
+        </div>
+        <button id="snapFaceBtn" type="button" class="btn ok">التقاط صورة الوجه</button>
+      </div>
+
+      <div id="faceCapturedBox" class="hidden">
+        <div class="preview-box">
+          <img id="facePreviewImg" alt="معاينة صورة الوجه" />
+          <div class="preview-meta">
+            <span>تم التقاط صورة الوجه</span>
+            <span id="faceSize" class="done-txt">--</span>
+          </div>
+        </div>
+        <div class="row-btns">
+          <button id="retakeFaceBtn" type="button" class="btn warn">إعادة تصوير الوجه</button>
+          <button id="faceNextBtn" type="button" class="btn ok">التالي (مراجعة البيانات)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 8. Review & Submit -->
     <div id="stepReviewCard" class="card hidden">
       <h2>مراجعة المعلومات قبل الإرسال</h2>
       <p id="ocrStatus" class="lead">جاري قراءة نص البطاقة الموحدة الأولى (OCR)...</p>
       <div class="progress-bar"><div id="ocrBar" class="progress-fill"></div></div>
 
       <div id="summaryList" class="summary-list"></div>
-      <label>نص إضافي مستخرج من البطاقة الموحدة (قابل للتعديل)
-        <textarea id="rawOcr" rows="4"></textarea>
-      </label>
       <div id="reviewImgs" class="review-imgs"></div>
 
       <button id="submitAllBtn" type="button" class="btn ok" disabled>إرسال البيانات والصور</button>
@@ -346,21 +415,24 @@
       lines: [""],
       gps: null,
       captures: [null, null, null, null],
-      stepIndex: 0
+      faceCapture: null,
+      stepIndex: 0,
+      ocrText: ""
     };
 
-    let stream = null;
+    let docStream = null;
+    let faceStream = null;
     let monitorTimer = null;
     let lastQuality = { ok: false, reasons: [] };
+    let previewUrl = null;
 
     function showCard(id, stageNum) {
-      ["stepDistrictCard", "stepPersonCard", "stepGpsCard", "stepDocsIntroCard", "stepCamCard", "stepReviewCard"]
+      ["stepDistrictCard", "stepPersonCard", "stepGpsCard", "stepDocsIntroCard", "stepCamCard", "stepFaceCard", "stepReviewCard"]
         .forEach(c => document.getElementById(c).classList.add("hidden"));
       document.getElementById(id).classList.remove("hidden");
-      document.getElementById("stagePill").textContent = `المرحلة ${stageNum} / 6`;
+      document.getElementById("stagePill").textContent = `المرحلة ${stageNum} / 10`;
     }
 
-    // Splash auto-hide after page load
     window.addEventListener("load", () => {
       setTimeout(() => {
         const sp = document.getElementById("splash");
@@ -370,7 +442,6 @@
       }, 1700);
     });
 
-    // Activation lines (1..5)
     function renderLines() {
       const wrap = document.getElementById("linesContainer");
       wrap.innerHTML = "";
@@ -383,19 +454,14 @@
         input.placeholder = `خط التفعيل ${idx + 1}`;
         input.value = val;
         input.oninput = (e) => { state.lines[idx] = e.target.value; };
-
         row.appendChild(input);
 
         if (idx === state.lines.length - 1 && state.lines.length < MAX_LINES) {
           const addBtn = document.createElement("button");
           addBtn.type = "button";
           addBtn.className = "icon-btn add";
-          addBtn.title = "إضافة خط تفعيل";
           addBtn.textContent = "+";
-          addBtn.onclick = () => {
-            state.lines.push("");
-            renderLines();
-          };
+          addBtn.onclick = () => { state.lines.push(""); renderLines(); };
           row.appendChild(addBtn);
         }
 
@@ -403,27 +469,20 @@
           const delBtn = document.createElement("button");
           delBtn.type = "button";
           delBtn.className = "icon-btn del";
-          delBtn.title = "حذف الخط";
           delBtn.textContent = "−";
-          delBtn.onclick = () => {
-            state.lines.splice(idx, 1);
-            renderLines();
-          };
+          delBtn.onclick = () => { state.lines.splice(idx, 1); renderLines(); };
           row.appendChild(delBtn);
         }
-
         wrap.appendChild(row);
       });
     }
     renderLines();
 
-    // Step 1 -> Step 2
     document.getElementById("nextStep1Btn").onclick = () => {
       const district = document.getElementById("districtSelect").value;
       const repName = document.getElementById("repName").value.trim();
       const officeName = document.getElementById("officeName").value.trim();
       const err = document.getElementById("errStep1");
-
       if (!district || !repName || !officeName) {
         err.textContent = "يرجى اختيار القضاء وإدخال اسم المندوب واسم المكتب.";
         return;
@@ -435,14 +494,12 @@
       showCard("stepPersonCard", 2);
     };
 
-    // Step 2 -> Step 3 (GPS)
     document.getElementById("nextStep2Btn").onclick = () => {
       const fullName = document.getElementById("fullName").value.trim();
       const motherName = document.getElementById("motherName").value.trim();
       const address = document.getElementById("address").value.trim();
       const cleanLines = state.lines.map(s => s.trim()).filter(Boolean);
       const err = document.getElementById("errStep2");
-
       if (!fullName || !motherName || !address || cleanLines.length === 0) {
         err.textContent = "يرجى إكمال الاسم الرباعي، اسم الأم، العنوان، وخط تفعيل واحد على الأقل.";
         return;
@@ -455,12 +512,17 @@
       showCard("stepGpsCard", 3);
     };
 
-    // GPS Request
-    document.getElementById("gpsConfirmBtn").onclick = () => {
+    // GPS Modal -> Confirm -> Request GPS
+    document.getElementById("gpsOpenGuideBtn").onclick = () => {
+      document.getElementById("gpsGuideModal").classList.remove("hidden");
+    };
+
+    document.getElementById("gpsGuideOkBtn").onclick = () => {
+      document.getElementById("gpsGuideModal").classList.add("hidden");
       const status = document.getElementById("gpsStatus");
       const nextBtn = document.getElementById("gpsNextBtn");
       status.style.color = "#cbd5e1";
-      status.textContent = "جاري طلب إذن الموقع الجغرافي وتشغيل GPS...";
+      status.textContent = "جاري طلب صلاحية الموقع وتسجيل الإحداثيات...";
 
       if (!navigator.geolocation) {
         status.style.color = "#fca5a5";
@@ -476,46 +538,70 @@
             accuracy: Math.round(pos.coords.accuracy)
           };
           status.style.color = "#4ade80";
-          status.textContent = `تم تحديد الموقع (${state.gps.lat.toFixed(6)}, ${state.gps.lng.toFixed(6)}) بدقة ±${state.gps.accuracy}m.`;
+          status.textContent = `تم تسجيل الموقع (${state.gps.lat.toFixed(6)}, ${state.gps.lng.toFixed(6)}) بدقة ±${state.gps.accuracy}m.`;
           nextBtn.disabled = false;
         },
         (err) => {
           status.style.color = "#fca5a5";
-          status.textContent = `تعذر أخذ الموقع (${err.message}). فعّل GPS واسمح للموقع ثم أعد المحاولة.`;
+          status.textContent = `تعذر تسجيل الموقع (${err.message}). فعّل GPS واسمح للموقع ثم أعد المحاولة.`;
         },
         { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
       );
     };
 
-    document.getElementById("gpsNextBtn").onclick = () => {
-      showCard("stepDocsIntroCard", 4);
-    };
+    document.getElementById("gpsNextBtn").onclick = () => showCard("stepDocsIntroCard", 4);
 
-    // Camera Start
+    function formatSize(bytes) {
+      if (!bytes) return "فارغ";
+      const mb = bytes / (1024 * 1024);
+      return mb >= 1 ? `${mb.toFixed(2)} MB` : `${Math.round(bytes / 1024)} KB`;
+    }
+
+    function setPreview(imgEl, blob) {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrl = URL.createObjectURL(blob);
+      imgEl.src = previewUrl;
+    }
+
+    function syncSinglePhotoStage() {
+      const i = state.stepIndex;
+      const blob = state.captures[i];
+      document.getElementById("camStepTitle").textContent = DOC_STEPS[i];
+      document.getElementById("camCountPill").textContent = `صورة ${i + 1} من 4`;
+      showCard("stepCamCard", 5 + i);
+
+      const liveBox = document.getElementById("liveViewBox");
+      const capBox = document.getElementById("capturedBox");
+      if (blob) {
+        liveBox.classList.add("hidden");
+        capBox.classList.remove("hidden");
+        setPreview(document.getElementById("capturedPreviewImg"), blob);
+        document.getElementById("capturedLabel").textContent = `تم التقاط: ${DOC_STEPS[i]}`;
+        document.getElementById("capturedSize").textContent = formatSize(blob.size);
+        document.getElementById("camNextBtn").textContent = i < 3 ? "التالي" : "التالي (أخذ صورة للوجه)";
+      } else {
+        capBox.classList.add("hidden");
+        liveBox.classList.remove("hidden");
+      }
+    }
+
     document.getElementById("allowCamBtn").onclick = async () => {
       const errMsg = document.getElementById("camErrMsg");
       try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: { ideal: "environment" },
-            width: { ideal: 1920 },
-            height: { ideal: 1080 },
-            focusMode: { ideal: "continuous" }
-          },
+        docStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } },
           audio: false
         });
         const video = document.getElementById("video");
-        video.srcObject = stream;
-        showCard("stepCamCard", 5);
-        renderThumbs();
-        updateCamHeader();
+        video.srcObject = docStream;
+        state.stepIndex = 0;
+        syncSinglePhotoStage();
         startQualityLoop(video);
       } catch {
         errMsg.textContent = "تعذر فتح الكاميرا. يرجى السماح للكاميرا من إعدادات المتصفح.";
       }
     };
 
-    // Lighting, Focus, and Framing Monitor
     function startQualityLoop(video) {
       const c = document.createElement("canvas");
       const ctx = c.getContext("2d", { willReadFrequently: true });
@@ -527,17 +613,15 @@
 
       clearInterval(monitorTimer);
       monitorTimer = setInterval(() => {
+        if (document.getElementById("liveViewBox").classList.contains("hidden")) return;
         if (video.readyState < 2 || !video.videoWidth) return;
 
         const w = 240, h = 150;
         c.width = w; c.height = h;
         ctx.drawImage(video, 0, 0, w, h);
 
-        // ROI matching dashed frame (~12% V, ~7% H)
-        const rx = Math.floor(w * 0.07);
-        const ry = Math.floor(h * 0.12);
-        const rw = Math.floor(w * 0.86);
-        const rh = Math.floor(h * 0.76);
+        const rx = Math.floor(w * 0.07), ry = Math.floor(h * 0.12);
+        const rw = Math.floor(w * 0.86), rh = Math.floor(h * 0.76);
         const roi = ctx.getImageData(rx, ry, rw, rh).data;
 
         let lumSum = 0;
@@ -549,47 +633,39 @@
         }
         const avgLum = lumSum / gray.length;
 
-        // Sharpness proxy via horizontal/vertical gradient variance
         let gradSum = 0, gradCount = 0;
         for (let y = 1; y < rh - 1; y++) {
           for (let x = 1; x < rw - 1; x++) {
             const idx = y * rw + x;
-            const gx = gray[idx + 1] - gray[idx - 1];
-            const gy = gray[idx + rw] - gray[idx - rw];
-            gradSum += Math.hypot(gx, gy);
+            gradSum += Math.hypot(gray[idx + 1] - gray[idx - 1], gray[idx + rw] - gray[idx - rw]);
             gradCount++;
           }
         }
         const sharpness = gradSum / Math.max(1, gradCount);
 
-        // Border vs center edge check for card alignment
         let centerEdges = 0, borderEdges = 0;
         for (let y = 2; y < rh - 2; y++) {
           for (let x = 2; x < rw - 2; x++) {
             const idx = y * rw + x;
             const edge = Math.abs(gray[idx + 1] - gray[idx - 1]);
             const inCenter = x > rw * 0.14 && x < rw * 0.86 && y > rh * 0.14 && y < rh * 0.86;
-            if (inCenter) centerEdges += edge;
-            else borderEdges += edge;
+            if (inCenter) centerEdges += edge; else borderEdges += edge;
           }
         }
         const aligned = centerEdges > borderEdges * 0.45 && sharpness > 7.5;
-
         const lightOk = avgLum >= 75 && avgLum <= 225;
         const focusOk = sharpness >= 11.5;
 
         chipLight.textContent = `الإضاءة: ${lightOk ? "جيدة" : avgLum < 75 ? "ضعيفة" : "انعكاس"}`;
         chipLight.className = "diag-chip " + (lightOk ? "ok" : "bad");
-
         chipFocus.textContent = `الفوكس: ${focusOk ? "مضبوط" : "غير واضح"}`;
         chipFocus.className = "diag-chip " + (focusOk ? "ok" : "bad");
-
         chipAlign.textContent = `التمركز: ${aligned ? "داخل الإطار" : "عدّل الموضع"}`;
         chipAlign.className = "diag-chip " + (aligned ? "ok" : "bad");
 
         const reasons = [];
-        if (!lightOk) reasons.push(avgLum < 75 ? "الإضاءة غير كافية (قرّب من مصدر نور)" : "الإضاءة قوية جداً وتسبب انعكاساً");
-        if (!focusOk) reasons.push("الفوكس غير مضبوط (ثبّت الهاتف وانتظر التركيز)");
+        if (!lightOk) reasons.push(avgLum < 75 ? "الإضاءة غير كافية" : "الإضاءة قوية جداً وتسبب انعكاساً");
+        if (!focusOk) reasons.push("الفوكس غير مضبوط");
         if (!aligned) reasons.push("البطاقة ليست في منتصف الخطوط المخططة");
 
         lastQuality = { ok: reasons.length === 0, reasons };
@@ -598,9 +674,7 @@
       }, 450);
     }
 
-    document.getElementById("qualityOkBtn").onclick = () => {
-      document.getElementById("qualityModal").classList.add("hidden");
-    };
+    document.getElementById("qualityOkBtn").onclick = () => document.getElementById("qualityModal").classList.add("hidden");
 
     async function compressUnderLimit(canvas, maxBytes = 2.5 * 1024 * 1024) {
       let quality = 0.9;
@@ -612,44 +686,6 @@
       return blob;
     }
 
-    function formatSize(bytes) {
-      if (!bytes) return "فارغ";
-      const mb = bytes / (1024 * 1024);
-      return mb >= 1 ? `${mb.toFixed(2)} MB` : `${Math.round(bytes / 1024)} KB`;
-    }
-
-    function updateCamHeader() {
-      const done = state.captures.filter(Boolean).length;
-      document.getElementById("camStepTitle").textContent = `${state.stepIndex + 1}/4: ${DOC_STEPS[state.stepIndex]}`;
-      document.getElementById("camCountPill").textContent = `${done} / 4`;
-      document.getElementById("camNextBtn").classList.toggle("hidden", done < 4);
-    }
-
-    function renderThumbs() {
-      const box = document.getElementById("thumbs");
-      box.innerHTML = "";
-      state.captures.forEach((blob, i) => {
-        const slot = document.createElement("div");
-        slot.className = "thumb-slot" + (i === state.stepIndex ? " active" : "");
-        slot.onclick = () => {
-          state.stepIndex = i;
-          renderThumbs();
-          updateCamHeader();
-        };
-
-        const img = document.createElement("img");
-        if (blob) img.src = URL.createObjectURL(blob);
-
-        const meta = document.createElement("div");
-        meta.className = "thumb-meta";
-        meta.innerHTML = `<span>${DOC_STEPS[i]}</span><span class="${blob ? "done-txt" : ""}">${formatSize(blob?.size)}</span>`;
-
-        slot.appendChild(img);
-        slot.appendChild(meta);
-        box.appendChild(slot);
-      });
-    }
-
     document.getElementById("snapBtn").onclick = async () => {
       if (!lastQuality.ok) {
         document.getElementById("qualityModalText").textContent =
@@ -657,27 +693,84 @@
         document.getElementById("qualityModal").classList.remove("hidden");
         return;
       }
-
       const video = document.getElementById("video");
       if (!video.videoWidth) return;
-
       const canvas = document.getElementById("workCanvas");
       canvas.width = video.videoWidth;
       canvas.height = video.videoHeight;
       canvas.getContext("2d").drawImage(video, 0, 0);
-
       state.captures[state.stepIndex] = await compressUnderLimit(canvas);
-      const nextEmpty = state.captures.findIndex(x => !x);
-      if (nextEmpty !== -1) state.stepIndex = nextEmpty;
-
-      renderThumbs();
-      updateCamHeader();
+      syncSinglePhotoStage();
     };
 
-    document.getElementById("camNextBtn").onclick = async () => {
+    document.getElementById("retakeSingleBtn").onclick = () => {
+      state.captures[state.stepIndex] = null;
+      syncSinglePhotoStage();
+    };
+
+    async function openFaceStage() {
       clearInterval(monitorTimer);
-      stream?.getTracks().forEach(t => t.stop());
-      showCard("stepReviewCard", 6);
+      docStream?.getTracks().forEach(t => t.stop());
+      showCard("stepFaceCard", 9);
+
+      const liveBox = document.getElementById("faceLiveBox");
+      const capBox = document.getElementById("faceCapturedBox");
+      if (state.faceCapture) {
+        liveBox.classList.add("hidden");
+        capBox.classList.remove("hidden");
+        setPreview(document.getElementById("facePreviewImg"), state.faceCapture);
+        document.getElementById("faceSize").textContent = formatSize(state.faceCapture.size);
+        return;
+      }
+
+      capBox.classList.add("hidden");
+      liveBox.classList.remove("hidden");
+      try {
+        faceStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "user" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false
+        });
+        document.getElementById("faceVideo").srcObject = faceStream;
+      } catch {
+        alert("تعذر فتح الكاميرا الأمامية لأخذ صورة الوجه.");
+      }
+    }
+
+    document.getElementById("camNextBtn").onclick = async () => {
+      if (state.stepIndex < 3) {
+        state.stepIndex++;
+        syncSinglePhotoStage();
+        return;
+      }
+      await openFaceStage();
+    };
+
+    document.getElementById("snapFaceBtn").onclick = async () => {
+      const video = document.getElementById("faceVideo");
+      if (!video.videoWidth) return;
+      const canvas = document.getElementById("workCanvas");
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext("2d");
+      ctx.save();
+      ctx.translate(canvas.width, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(video, 0, 0);
+      ctx.restore();
+
+      state.faceCapture = await compressUnderLimit(canvas);
+      faceStream?.getTracks().forEach(t => t.stop());
+      openFaceStage();
+    };
+
+    document.getElementById("retakeFaceBtn").onclick = () => {
+      state.faceCapture = null;
+      openFaceStage();
+    };
+
+    document.getElementById("faceNextBtn").onclick = async () => {
+      faceStream?.getTracks().forEach(t => t.stop());
+      showCard("stepReviewCard", 10);
       renderReview();
       await runOcr();
     };
@@ -693,22 +786,19 @@
         ["خطوط التفعيل", state.lines.map((l, i) => `${i + 1}. ${l}`).join("\n")],
         ["الموقع الجغرافي (GPS)", state.gps ? `${state.gps.lat}, ${state.gps.lng} (±${state.gps.accuracy}m)` : "غير متوفر"]
       ];
-
-      const list = document.getElementById("summaryList");
-      list.innerHTML = rows.map(([k, v]) => `
-        <div class="sum-item">
-          <div class="sum-k">${k}</div>
-          <div class="sum-v">${v}</div>
-        </div>
+      document.getElementById("summaryList").innerHTML = rows.map(([k, v]) => `
+        <div class="sum-item"><div class="sum-k">${k}</div><div class="sum-v">${v}</div></div>
       `).join("");
 
       const imgs = document.getElementById("reviewImgs");
       imgs.innerHTML = "";
-      state.captures.forEach((b, i) => {
+      const allPhotos = [...state.captures, state.faceCapture];
+      const labels = [...DOC_STEPS, "صورة الوجه"];
+      allPhotos.forEach((b, i) => {
         if (!b) return;
         const img = document.createElement("img");
         img.src = URL.createObjectURL(b);
-        img.alt = DOC_STEPS[i];
+        img.alt = labels[i];
         imgs.appendChild(img);
       });
     }
@@ -730,12 +820,13 @@
             }
           }
         });
-        document.getElementById("rawOcr").value = (res.data.text || "").trim();
+        state.ocrText = (res.data.text || "").trim();
         bar.style.width = "100%";
         status.textContent = "اكتملت القراءة الأولية — راجع جميع البيانات قبل الإرسال.";
       } catch {
+        state.ocrText = "";
         bar.style.width = "100%";
-        status.textContent = "تعذر قراءة النص تلقائياً — يمكنك الإرسال أو الكتابة يدوياً.";
+        status.textContent = "تعذر قراءة النص تلقائياً — يمكنك الإرسال مباشرة.";
       } finally {
         sendBtn.disabled = false;
       }
@@ -758,12 +849,16 @@
         `خطوط التفعيل: ${state.lines.join(" | ")}`,
         `GPS: ${state.gps ? `${state.gps.lat}, ${state.gps.lng} (±${state.gps.accuracy}m)` : "N/A"}`,
         `--- نص OCR للبطاقة الموحدة ---`,
-        document.getElementById("rawOcr").value.trim()
+        state.ocrText
       ].join("\n");
 
       const fd = new FormData();
-      fd.append("person", `${state.district}_${state.officeName}_${state.fullName}`);
+      fd.append("district", state.district);
+      fd.append("repName", state.repName);
+      fd.append("officeName", state.officeName);
+      fd.append("person", state.fullName);
       state.captures.forEach((b, i) => fd.append(`id_photo_${i + 1}`, b, `id_${i + 1}.jpg`));
+      fd.append("id_photo_5", state.faceCapture, "id_5.jpg");
       fd.append("info_txt", new Blob([infoText], { type: "text/plain;charset=utf-8" }), "info.txt");
 
       try {
@@ -788,27 +883,15 @@
 
     document.getElementById("restartBtn").onclick = () => {
       clearInterval(monitorTimer);
-      stream?.getTracks().forEach(t => t.stop());
-      state.district = "";
-      state.repName = "";
-      state.officeName = "";
-      state.fullName = "";
-      state.motherName = "";
-      state.address = "";
-      state.lines = [""];
-      state.gps = null;
-      state.captures = [null, null, null, null];
-      state.stepIndex = 0;
-
-      document.getElementById("districtSelect").value = "";
-      document.getElementById("repName").value = "";
-      document.getElementById("officeName").value = "";
-      document.getElementById("fullName").value = "";
-      document.getElementById("motherName").value = "";
-      document.getElementById("address").value = "";
-      document.getElementById("rawOcr").value = "";
-      document.getElementById("finalMsg").textContent = "";
-      document.getElementById("gpsStatus").textContent = "";
+      docStream?.getTracks().forEach(t => t.stop());
+      faceStream?.getTracks().forEach(t => t.stop());
+      Object.assign(state, {
+        district: "", repName: "", officeName: "", fullName: "", motherName: "",
+        address: "", lines: [""], gps: null, captures: [null, null, null, null],
+        faceCapture: null, stepIndex: 0, ocrText: ""
+      });
+      ["districtSelect", "repName", "officeName", "fullName", "motherName", "address", "finalMsg", "gpsStatus"]
+        .forEach(id => { document.getElementById(id).value = ""; document.getElementById(id).textContent = ""; });
       document.getElementById("gpsNextBtn").disabled = true;
       renderLines();
       showCard("stepDistrictCard", 1);
